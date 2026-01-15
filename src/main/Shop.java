@@ -148,6 +148,10 @@ public class Shop {
             break;
         }
 
+        
+        
+        
+        
         while (!flag) {
             System.out.print("Precio mayorista: ");
             double wholesalerPrice = scanner.nextDouble();
