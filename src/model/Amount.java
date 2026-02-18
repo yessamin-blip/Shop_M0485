@@ -13,8 +13,6 @@ public class Amount {
     private double value;
     private String currency;
 
-    
-    
     //constructor
    //Como euro es un valor que no se cambia, no hace falta ponerlo en() ya que sera un valor fijo 
     public Amount(double value) {
@@ -33,15 +31,10 @@ public class Amount {
         this.value = value;
     }
     
-    
-    
      //crear el toString para que muestre el value y el currency
     @Override
     public String toString (){
         return  " " + value + " " + currency ;
     }
-
-
-    
     
 }

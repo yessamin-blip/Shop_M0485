@@ -1,17 +1,22 @@
 package main;
 
+import java.util.ArrayList;
 import model.Product;
 import model.Sale;
 import java.util.Scanner;
 import model.Amount;
+import model.Client;
+import model.Employee;
+import model.Person;
 
 public class Shop {
 
     private double cash = 100.00;
     private Amount cashProducts;
-    private Product[] inventory;
+    private ArrayList<Product> inventory;
     private int numberProducts;
-    private Sale[] sales;
+    private ArrayList<Sale> sales;
+    private ArrayList<Person> persona;
 
     //crear un contador para q las ventas se guarden, pq no se estaban guardando en nada
     private int countSales;
@@ -23,10 +28,10 @@ public class Shop {
     //Inicializar 
     public Shop() {
 
-        inventory = new Product[10];
+        inventory = new ArrayList<Product>();
 
         //inicializar sales para q ya no sea null
-        sales = new Sale[10];
+        sales = new ArrayList<Sale>();
 
         countSales = 0;
         countTotalSales = 0;
@@ -38,10 +43,13 @@ public class Shop {
         Shop shop = new Shop();
         shop.loadInventory();
 
+        shop.initSession();
+
         //Colocar opcion y el scanner dentro del do para que imprima el menú hasta q el usuario de exit   
         do {
 
             Scanner scanner = new Scanner(System.in);
+
             int opcion = 0;
 
             System.out.println("\n");
@@ -56,6 +64,7 @@ public class Shop {
             System.out.println("6) Venta");
             System.out.println("7) Ver ventas");
             System.out.println("8) Ver total de ventas");
+            System.out.println("9) Eliminar producto");
             System.out.println("10) Salir programa");
             System.out.print("Seleccione una opcion: ");
             opcion = scanner.nextInt();
@@ -93,6 +102,10 @@ public class Shop {
                     shop.totalSales();
                     break;
 
+                case 9:
+                    shop.deleteProduct();
+                    break;
+
                 case 10:
                     exit = true;
                     break;
@@ -113,6 +126,37 @@ public class Shop {
         addProduct(new Product("Fresa", cashProducts = new Amount(6.50), cashProducts = new Amount(5.00), true, 20));
     }
 
+    public void initSession() {
+        Scanner scanner = new Scanner(System.in);
+        boolean flag = false;
+
+        while (!flag) {
+            System.out.print("Introduzca el nombre del Empleado: ");
+            String nameEmployee = scanner.nextLine();
+            scanner = new Scanner(System.in);
+
+            System.out.print("Introduzca el número de empleados: ");
+            int idEmployee = scanner.nextInt();
+            scanner = new Scanner(System.in);
+
+            System.out.print("Introduzca contraseña: ");
+            String pwd = scanner.nextLine();
+            scanner = new Scanner(System.in);
+
+            Employee empl = new Employee(nameEmployee);
+
+            if (empl.login(idEmployee, pwd)) {
+
+                System.out.println("Login correcto!");
+                flag = true;
+
+            } else {
+
+                System.err.println("\nEl usuario o la contraseña son incorrectos!\n");
+            }
+        }
+    }
+
     /**
      * show current total cash
      */
@@ -130,28 +174,23 @@ public class Shop {
 
         boolean flag = false;
 
-        if(isInventoryFull()) {
-            System.out.println("No se pueden a\u00f1adir mas productos");
-            return;
-        }
-
+        /**
+         * if(isInventoryFull()) { System.out.println("No se pueden a\u00f1adir
+         * mas productos"); return; }*
+         */
         Scanner scanner = new Scanner(System.in);
         System.out.print("Nombre producto: ");
         String name = scanner.nextLine();
 
-        for(int i = 0; i < inventory.length; i++) {
+        for (int i = 0; i < inventory.size(); i++) {
 
-            if (inventory[i].getName().equalsIgnoreCase(name) || inventory[i].getName() == null) {
+            if (inventory.get(i).getName().equalsIgnoreCase(name) || inventory.get(i).getName() == null) {
                 System.out.println("El producto ya esta registrado en la tienda.");
                 flag = true;
             }
             break;
         }
 
-        
-        
-        
-        
         while (!flag) {
             System.out.print("Precio mayorista: ");
             double wholesalerPrice = scanner.nextDouble();
@@ -224,65 +263,54 @@ public class Shop {
      * make a sale of products to a client
      */
     public void sale() {
-        // ask for client name
+
+        ArrayList<Product> productsInSale = new ArrayList<>();
         Scanner sc = new Scanner(System.in);
-        System.out.println("Realizar venta, escribir nombre cliente");
-        String client = sc.nextLine();
+        System.out.println("Realizar venta, escribir nombre cliente:");
+        String nameClient = sc.nextLine();
 
-        // sale product until input name is not 0
+        Client cliente = new Client(nameClient);
         double totalAmount = 0.0;
-        String name = "";
-        int count = 0;
-        Product[] productSale = new Product[10];
+        String nameProduct = "";
 
-        while (!name.equals("0")) {
-            
+        while (!nameProduct.equals("0")) {
             System.out.println("Introduce el nombre del producto, escribir 0 para terminar:");
-            name = sc.nextLine();
+            nameProduct = sc.nextLine();
 
-            if (name.equals("0")) {
+            if (nameProduct.equals("0")) {
                 break;
             }
-            Product product = findProduct(name);
-            boolean productAvailable = false;
+
+            Product product = findProduct(nameProduct);
 
             if (product != null && product.isAvailable()) {
-                productAvailable = true;
-                count++;
+                productsInSale.add(product);
+                totalAmount += product.getPublicPrice().getValue();
+                product.setStock(-1);
 
-                if (count < productSale.length) {
-                    productSale[count] = product;
-                }
-
-                totalAmount += product.getPublicPrice().getValue(); //Cambiar pq es un tipo AMount sumando con un Double
-                product.setStock(product.getStock() - 1);
-                // if no more stock, set as not available to sale
-                if (product.getStock() == 0) {
+                if (product.getStock() <= 0) {
                     product.setAvailable(false);
                 }
-                System.out.println("Producto a\u00f1adido con Ã©xito");
-            }
-
-            if (!productAvailable) {
+                System.out.println("Producto añadido con éxito");
+            } else {
                 System.out.println("Producto no encontrado o sin stock");
             }
-         
         }
 
-        // show cost total
-        //guardar la venta en el array de sales, asi el contador se incrementa y asi las ventas quedaran  guardadas
-        Sale newSale = new Sale(client, productSale, cashProducts = new Amount(totalAmount));
-
-        sales[countSales] = newSale;// newSale es una venta; entonces Sale añade la lista de la venta y el contador COUNTSALES incrementa
-        countSales++;
-
-        countTotalSales += totalAmount;
         totalAmount = totalAmount * TAX_RATE;
+        Amount finalPrice = new Amount(totalAmount);
 
-        cash += totalAmount;
-        Amount amount = new Amount(totalAmount);
-        System.out.println("Venta realizada con exito, total: " + amount.toString());
+        boolean isPaid = cliente.pay(finalPrice);
 
+        System.out.println("Venta realizada con éxito, total: " + finalPrice.toString());
+
+        if (!isPaid) {
+            System.out.println("Cliente debe: " + cliente.getBalance().toString());
+        }
+        sales.add(new Sale(cliente, productsInSale, finalPrice));
+        this.cash += totalAmount;
+        this.countTotalSales += totalAmount;
+        this.countSales++;
     }
 
     /**
@@ -302,7 +330,7 @@ public class Shop {
             for (Sale sale : sales) {
                 //Comprobacion de que no sea null para que se ejecute
                 if (sale != null) {
-                    System.out.println("Cliente: "+ sale.getClient() + "\n" + sale.toString());
+                    System.out.println("Cliente: " + sale.getClient() + "\n" + sale.toString());
                     flag = true;
                 }
             }
@@ -330,18 +358,50 @@ public class Shop {
 
     }
 
+    public void deleteProduct() {
+
+        Scanner sc = new Scanner(System.in);
+
+        boolean flag = false;
+
+        System.out.println("Ingresa el producto: ");
+
+        String product = sc.nextLine();
+
+        for (int i = 0; i < inventory.size(); i++) {
+
+            if (inventory.get(i).getName().equalsIgnoreCase(product)) {
+
+                inventory.remove(i);
+
+                System.out.println("El producto ha sido eliminado con exito.\n");
+
+                flag = true;
+
+            }
+
+        }
+        if (!flag) {
+
+            System.err.println("El producto no se encuentra en el inventario o no esta registrado!");
+
+        }
+
+    }
+
     /**
      * add a product to inventory
      *
      * @param product
      */
     public void addProduct(Product product) {
-        if (isInventoryFull()) {
-            System.out.println("No se pueden a\u00f1adir mas productos, se ha alcanzado el maximo de " + inventory.length);
-            return;
-        }
+        /**
+         * if (isInventoryFull()) { System.out.println("No se pueden a\u00f1adir
+         * mas productos, se ha alcanzado el maximo de " + inventory.length);
+         * return; }
+         */
 
-        inventory[numberProducts] = product;
+        inventory.add(numberProducts, product);
         numberProducts++;
     }
 
@@ -350,14 +410,10 @@ public class Shop {
      *
      * @return true if inventory is full
      */
-    public boolean isInventoryFull() {
-        if (numberProducts == 10) {
-            return true;
-        } else {
-            return false;
-        }
-    }
-
+    /**
+     * public boolean isInventoryFull() { if (numberProducts == 10) { return
+     * true; } else { return false; } }*
+     */
     /**
      * find product by name
      *
@@ -365,9 +421,9 @@ public class Shop {
      * @return product found by name
      */
     public Product findProduct(String name) {
-        for (int i = 0; i < inventory.length; i++) {
-            if (inventory[i] != null && inventory[i].getName().equals(name)) {
-                return inventory[i];
+        for (int i = 0; i < inventory.size(); i++) {
+            if (inventory.get(i) != null && inventory.get(i).getName().equals(name)) {
+                return inventory.get(i);
             }
         }
         return null;
